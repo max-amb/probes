@@ -1,7 +1,7 @@
 # Research directions for the CCS-on-GPT-2 probe
 
 What follows is (1) where the setup stands today, (2) three grounding
-experiments already run (script: `experiments/grounding.py`), and (3) a
+experiments already run, and (3) a
 prioritized list of research directions — with an emphasis on the
 *epistemic* angle: the difference between what GPT-2 **encodes** and
 what it **says**.

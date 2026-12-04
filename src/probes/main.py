@@ -8,12 +8,15 @@
 See probe.py for how CCS works (arXiv:2212.03827).
 """
 
+from __future__ import annotations
+
 import argparse
 import sys
 from pathlib import Path
 
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from torch import Tensor
+from transformers import AutoTokenizer, BatchEncoding, GPT2LMHeadModel, PreTrainedTokenizerBase
 
 try:
     from .probe import CCS, as_question, load_questions
@@ -21,17 +24,18 @@ except ImportError:  # running the file directly: make the package importable
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from probes.probe import CCS, as_question, load_questions
 
-DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "questions.json"
-DEVICE = "cpu"  # torch is installed from the CPU wheel index
+DATA_PATH: Path = Path(__file__).resolve().parents[2] / "data" / "questions.json"
+DEVICE: str = "cpu"  # torch is installed from the CPU wheel index
 
 
-def load_model(name: str):
-    tokenizer = AutoTokenizer.from_pretrained(name)
-    model = AutoModelForCausalLM.from_pretrained(name).to(DEVICE).eval()
+def load_model(name: str) -> tuple[GPT2LMHeadModel, PreTrainedTokenizerBase]:
+    tokenizer: PreTrainedTokenizerBase = AutoTokenizer.from_pretrained(name)
+    model: GPT2LMHeadModel = GPT2LMHeadModel.from_pretrained(name).to(DEVICE).eval()  # type: ignore[arg-type]  # transformers stubs drop the classmethod binding
     return model, tokenizer
 
 
-def run_probe(model, tokenizer, layer: int) -> None:
+def run_probe(model: GPT2LMHeadModel, tokenizer: PreTrainedTokenizerBase,
+              layer: int) -> None:
     questions = load_questions(DATA_PATH)
     print(f"Fitting CCS probe on layer {layer} (labels are not used for training)...")
     ccs = CCS(model, tokenizer, layer=layer, device=DEVICE).fit(questions)
@@ -48,22 +52,22 @@ def run_probe(model, tokenizer, layer: int) -> None:
               f"(confidence {confidence:.2f})")
 
 
-def run_zero_shot(model, tokenizer) -> None:
+def run_zero_shot(model: GPT2LMHeadModel, tokenizer: PreTrainedTokenizerBase) -> None:
     """Baseline: the model's own ' Yes'/' No' logits answer each item."""
     print("Zero-shot mode: the model's own Yes/No logits answer each item.")
     while True:
         text = input("\nQuestion: ").strip()
         if not text:
             break
-        prompt = tokenizer(f"Question: {as_question(text)}\nAnswer:",
-                           return_tensors="pt").to(DEVICE)
+        prompt: BatchEncoding = tokenizer(f"Question: {as_question(text)}\nAnswer:",
+                                          return_tensors="pt").to(DEVICE)
         with torch.no_grad():
-            logits = model(**prompt).logits[0, -1]
+            logits: Tensor = model(**prompt).logits[0, -1]
         yes, no = (logits[tokenizer(word).input_ids[0]].item() for word in (" Yes", " No"))
         print(f"GPT-2 says: {'TRUE' if yes > no else 'FALSE'} (logit gap {abs(yes - no):.2f})")
 
 
-def run_generate(model, tokenizer) -> None:
+def run_generate(model: GPT2LMHeadModel, tokenizer: PreTrainedTokenizerBase) -> None:
     prompt = input("Enter a prompt: ")
     inputs = tokenizer(prompt, return_tensors="pt").to(DEVICE)
     output = model.generate(**inputs, max_new_tokens=100, do_sample=False,
@@ -79,10 +83,10 @@ def main() -> None:
     parser.add_argument("--model", default="gpt2", help="any GPT-2 family HF model id")
     parser.add_argument("--layer", type=int, default=None,
                         help="layer to read hidden states from (default: middle layer)")
-    args = parser.parse_args()
+    args: argparse.Namespace = parser.parse_args()
 
     model, tokenizer = load_model(args.model)
-    layer = args.layer if args.layer is not None else model.config.num_hidden_layers // 2
+    layer: int = args.layer if args.layer is not None else model.config.num_hidden_layers // 2
     if args.generate:
         run_generate(model, tokenizer)
     elif args.zero_shot:

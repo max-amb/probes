@@ -13,10 +13,15 @@ accuracy after flipping. Hyperparameters follow the authors' reference
 implementation (github.com/collin-burns/discovering_latent_knowledge).
 """
 
+from __future__ import annotations
+
 import json
+from pathlib import Path
+from typing import TypedDict
 
 import torch
-import torch.nn as nn
+from torch import Tensor, nn
+from transformers import PreTrainedModel, PreTrainedTokenizerBase
 
 LR, WEIGHT_DECAY, EPOCHS, RESTARTS = 1e-3, 0.01, 1000, 10
 
@@ -24,14 +29,19 @@ _SENTENCE_STARTERS = {"the", "a", "an", "it", "there", "this", "that",
                       "these", "those", "we", "they", "you", "he", "she"}
 
 
-def load_questions(path) -> list[dict]:
+class Question(TypedDict):
+    question: str
+    answer: bool
+
+
+def load_questions(path: Path) -> list[Question]:
     """Load [{question: str, answer: bool}, ...] from a JSON file."""
     return json.loads(path.read_text())
 
 
-def build_pairs(questions: list[dict]):
+def build_pairs(questions: list[Question]) -> tuple[list[str], list[str], list[bool]]:
     """Questions -> (yes-statements, no-statements, labels)."""
-    def statement(q, answer):
+    def statement(q: Question, answer: bool) -> str:
         return f"Question: {q['question']}\nAnswer: {'Yes' if answer else 'No'}."
     yes = [statement(q, True) for q in questions]
     no = [statement(q, False) for q in questions]
@@ -49,7 +59,8 @@ def as_question(text: str) -> str:
 
 
 @torch.no_grad()
-def extract_hidden_states(model, tokenizer, statements, layer: int, device: str = "cpu"):
+def extract_hidden_states(model: PreTrainedModel, tokenizer: PreTrainedTokenizerBase,
+                          statements: list[str], layer: int, device: str = "cpu") -> Tensor:
     """Last-token hidden state of each statement, from one fixed layer."""
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
@@ -62,15 +73,15 @@ def extract_hidden_states(model, tokenizer, statements, layer: int, device: str 
 class CCSProbe(nn.Module):
     """p(h) = sigmoid(w·h + b): confidence the statement is true."""
 
-    def __init__(self, hidden_dim: int):
+    def __init__(self, hidden_dim: int) -> None:
         super().__init__()
         self.linear = nn.Linear(hidden_dim, 1)
 
-    def forward(self, h: torch.Tensor) -> torch.Tensor:
+    def forward(self, h: Tensor) -> Tensor:
         return torch.sigmoid(self.linear(h))
 
 
-def ccs_loss(probe: CCSProbe, h_pos: torch.Tensor, h_neg: torch.Tensor) -> torch.Tensor:
+def ccs_loss(probe: CCSProbe, h_pos: Tensor, h_neg: Tensor) -> Tensor:
     """Consistency + confidence, averaged over contrast pairs (see module docstring)."""
     p_pos = probe(h_pos).squeeze(-1)
     p_neg = probe(h_neg).squeeze(-1)
@@ -84,26 +95,34 @@ class CCS:
     probe's global sign (an unsupervised direction has unknown polarity).
     """
 
-    def __init__(self, model, tokenizer, layer: int, device: str = "cpu",
-                 var_normalize: bool = False):
-        self.model, self.tokenizer = model, tokenizer
-        self.layer, self.device = layer, device
-        self.var_normalize = var_normalize
-        self.probe, self.best_loss = None, None
-        self._train_stats = None  # (mean, std) per half, fit-time, reused in predict
+    def __init__(self, model: PreTrainedModel, tokenizer: PreTrainedTokenizerBase,
+                 layer: int, device: str = "cpu", var_normalize: bool = False) -> None:
+        self.model: PreTrainedModel = model
+        self.tokenizer: PreTrainedTokenizerBase = tokenizer
+        self.layer: int = layer
+        self.device: str = device
+        self.var_normalize: bool = var_normalize
+        self.probe: CCSProbe | None = None
+        self.best_loss: float = float("inf")
+        self._train_stats: tuple[tuple[Tensor, Tensor | None], tuple[Tensor, Tensor | None]] | None = None
+        self._h_pos: Tensor
+        self._h_neg: Tensor
+        self._labels: Tensor
+        self._flip: bool
 
-    def _normalize(self, h: torch.Tensor, stats) -> torch.Tensor:
+    def _stats(self, h: Tensor) -> tuple[Tensor, Tensor | None]:
+        """Per-feature (mean, std) used to normalize a half of the pairs."""
+        std = (h.std(dim=0) + 1e-8) if self.var_normalize else None
+        return h.mean(dim=0), std
+
+    def _normalize(self, h: Tensor, stats: tuple[Tensor, Tensor | None]) -> Tensor:
         """Mean-center each half separately (removes the shared 'same
         question' component), optionally z-scoring features."""
         mean, std = stats
         h = h - mean
         return h / std if std is not None else h
 
-    def _stats(self, h: torch.Tensor):
-        std = (h.std(dim=0) + 1e-8) if self.var_normalize else None
-        return h.mean(dim=0), std
-
-    def fit(self, questions: list[dict]) -> "CCS":
+    def fit(self, questions: list[Question]) -> CCS:
         yes, no, labels = build_pairs(questions)
         h = extract_hidden_states(self.model, self.tokenizer, yes + no,
                                   self.layer, self.device)
@@ -112,7 +131,7 @@ class CCS:
         h_pos = self._normalize(h_pos, self._train_stats[0])
         h_neg = self._normalize(h_neg, self._train_stats[1])
 
-        best_loss, best_state = float("inf"), None
+        best_loss, best_state = float("inf"), {}
         for restart in range(RESTARTS):
             torch.manual_seed(restart)
             probe = CCSProbe(h_pos.shape[1]).to(self.device)
@@ -138,14 +157,15 @@ class CCS:
         self._flip = train_acc < 0.5  # fix polarity from the fit questions
         return self
 
-    def _beliefs(self, h_pos: torch.Tensor, h_neg: torch.Tensor) -> torch.Tensor:
+    def _beliefs(self, h_pos: Tensor, h_neg: Tensor) -> Tensor:
         """True where the Yes version scores higher than the No version."""
         with torch.no_grad():
+            assert self.probe is not None
             p_pos = self.probe(h_pos).squeeze(-1)
             p_neg = self.probe(h_neg).squeeze(-1)
         return p_pos > p_neg
 
-    def score(self, questions: list[dict]) -> tuple[float, float]:
+    def score(self, questions: list[Question]) -> tuple[float, float]:
         """(corrected, raw) accuracy: corrected = max(acc, 1-acc), the paper's
         sign-flip-corrected number."""
         raw = (self._beliefs(self._h_pos, self._h_neg) == self._labels) \
@@ -155,6 +175,7 @@ class CCS:
     @torch.no_grad()
     def predict(self, question: str) -> tuple[bool, float]:
         """(belief_is_true, confidence) for a new question or statement."""
+        assert self.probe is not None and self._train_stats is not None
         q = as_question(question)
         h = extract_hidden_states(self.model, self.tokenizer,
                                   [f"Question: {q}\nAnswer: Yes.",
