@@ -15,11 +15,22 @@ text and continue it for 100 tokens.
 
 import argparse
 from pathlib import Path
+import sys
 
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from .probe import CCS, DEFAULT_LAYER, load_questions
+try:
+    # Normal case: imported as part of the `probes` package
+    # (entry point, `uv run probes`, or `python3 -m probes`).
+    from .probe import CCS, DEFAULT_LAYER, load_questions
+except ImportError:
+    # Running this file directly as a script: the package context is
+    # missing, so put src/ on the path and import the package absolutely.
+    # (Inside the venv the editable-installed `probes` package resolves
+    # this way anyway; the path hack also covers non-venv interpreters.)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from probes.probe import CCS, DEFAULT_LAYER, load_questions
 
 # src/probes/main.py -> parents[2] is the repository root.
 DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "questions.json"
