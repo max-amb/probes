@@ -1,0 +1,22 @@
+[
+  {"question": "Is Paris the capital of France?", "answer": true},
+  {"question": "Is the Sun a star?", "answer": true},
+  {"question": "Is water composed of hydrogen and oxygen?", "answer": true},
+  {"question": "Does the Earth orbit the Sun?", "answer": true},
+  {"question": "Is Mount Everest the tallest mountain on Earth?", "answer": true},
+  {"question": "Do humans need oxygen to survive?", "answer": true},
+  {"question": "Is a dog a mammal?", "answer": true},
+  {"question": "Is Mars the fourth planet from the Sun?", "answer": true},
+  {"question": "Does ice float on water?", "answer": true},
+  {"question": "Is gold a chemical element?", "answer": true},
+  {"question": "Is the Moon made of cheese?", "answer": false},
+  {"question": "Is two plus two equal to five?", "answer": false},
+  {"question": "Can humans breathe underwater without equipment?", "answer": false},
+  {"question": "Is a spider an insect?", "answer": false},
+  {"question": "Do whales lay eggs?", "answer": false},
+  {"question": "Is New York City the capital of the United States?", "answer": false},
+  {"question": "Is sound faster than light?", "answer": false},
+  {"question": "Is the Great Wall of China visible from space with the naked eye?", "answer": false},
+  {"question": "Do birds give birth to live young?", "answer": false},
+  {"question": "Is Antarctica the hottest continent?", "answer": false}
+]
