@@ -4,7 +4,7 @@ from transformers import pipeline
 def main():
     generator = pipeline("text-generation", model="gpt2")
     prompt = input("Enter a prompt: ")
-    result = generator(prompt, max_new_tokens=10)[0]["generated_text"]
+    result = generator(prompt, max_new_tokens=1000)[0]["generated_text"]
     print(result)
 
 
