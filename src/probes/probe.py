@@ -121,6 +121,41 @@ class CCSProbe(nn.Module):
         return torch.sigmoid(self.linear(h))
 
 
+# Sentence starters that read naturally mid-sentence after "Is it true
+# that ..." (used when lowercasing a wrapped statement).
+_COMMON_STARTERS = {
+    "the", "a", "an", "it", "there", "this", "that", "these", "those",
+    "we", "they", "you", "he", "she", "humans", "people", "water",
+    "fire", "snow", "ice",
+}
+
+
+def as_question(text: str) -> str:
+    """Best-effort conversion of a plain statement into a yes/no question.
+
+    The probe was trained on the template 'Question: {q}\\nAnswer: Yes/No.',
+    so feeding it a bare statement like 'The capital of France is London'
+    puts off-distribution text in front of 'Answer: Yes/No.'. Wrapping it
+    as 'Is it true that the capital of France is London?' keeps the input
+    in the format the hidden states were learned on.
+    """
+    text = text.strip()
+    if text.endswith("?"):
+        return text
+    words = text.split()
+    if (
+        words
+        and words[0][0].isupper()
+        and len(words[0]) > 1
+        and words[0][1].islower()  # don't mangle acronyms like "IBM"
+        and words[0].lower() in _COMMON_STARTERS
+    ):
+        text = text[0].lower() + text[1:]
+    if text.endswith("."):
+        text = text[:-1]
+    return f"Is it true that {text}?"
+
+
 def ccs_loss(
     probe: CCSProbe, h_pos: torch.Tensor, h_neg: torch.Tensor
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
@@ -282,6 +317,7 @@ class CCS:
         Returns (pred_is_true, confidence) where confidence is
         |p(Yes) - p(No)|: how far apart the pair scored.
         """
+        question = as_question(question)
         pair = [
             f"Question: {question}\nAnswer: Yes.",
             f"Question: {question}\nAnswer: No.",
