@@ -1,150 +1,94 @@
-"""Entry point: attaches a CCS probe to GPT-2, or generates text.
+"""Fit a CCS probe (or run zero-shot / text generation) against GPT-2.
 
-Default mode:
-    1. Load GPT-2 (AutoModelForCausalLM so we can read hidden states —
-       a pipeline() would hide them from us).
-    2. Fit the unsupervised CCS probe on yes/no questions from data/.
-    3. Score it against the (unused-in-training) labels, reporting both
-       raw accuracy and the sign-flip-corrected accuracy.
-    4. Interactive loop: type any yes/no question and the probe reports
-       what GPT-2 "believes".
+    uv run probes                     fit + score + interactive probing
+    uv run probes --zero-shot         answer via the model's own Yes/No logits
+    uv run probes --generate          interactive text generation
+    uv run probes --model gpt2-medium --layer 12
 
-Generation mode (--generate) reproduces the old behavior: prompt for
-text and continue it for 100 tokens.
+See probe.py for how CCS works (arXiv:2212.03827).
 """
 
 import argparse
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 try:
-    # Normal case: imported as part of the `probes` package
-    # (entry point, `uv run probes`, or `python3 -m probes`).
-    from .probe import CCS, load_questions
-except ImportError:
-    # Running this file directly as a script: the package context is
-    # missing, so put src/ on the path and import the package absolutely.
-    # (Inside the venv the editable-installed `probes` package resolves
-    # this way anyway; the path hack also covers non-venv interpreters.)
+    from .probe import CCS, as_question, load_questions
+except ImportError:  # running the file directly: make the package importable
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from probes.probe import CCS, DEFAULT_LAYER, load_questions
+    from probes.probe import CCS, as_question, load_questions
 
-# src/probes/main.py -> parents[2] is the repository root.
 DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "questions.json"
-
 DEVICE = "cpu"  # torch is installed from the CPU wheel index
 
 
-def load_gpt2(model_name: str):
-    """Load a GPT-2 family model and put it in eval mode (no dropout
-    noise in hidden states). Bigger models carry more factual knowledge,
-    which the probe can only read if the model has it (see the paper's
-    logistic-regression ceiling)."""
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
-    model = AutoModelForCausalLM.from_pretrained(model_name)
-    model.to(DEVICE).eval()
+def load_model(name: str):
+    tokenizer = AutoTokenizer.from_pretrained(name)
+    model = AutoModelForCausalLM.from_pretrained(name).to(DEVICE).eval()
     return model, tokenizer
 
 
 def run_probe(model, tokenizer, layer: int) -> None:
     questions = load_questions(DATA_PATH)
-    print(f"Loaded {len(questions)} questions from {DATA_PATH}")
-    print(f"Fitting CCS probe on layer {layer} hidden states "
-          f"(labels are NOT used for training)...")
+    print(f"Fitting CCS probe on layer {layer} (labels are not used for training)...")
     ccs = CCS(model, tokenizer, layer=layer, device=DEVICE).fit(questions)
-    print(f"Best restart loss: {ccs.best_loss:.4f}")
 
     corrected, raw = ccs.score(questions)
-    print(f"\nAccuracy vs. labels: {raw:.0%} raw, {corrected:.0%} after sign-flip "
-          f"correction\n(the probe is unsupervised, so its direction has unknown "
-          f"polarity — the\npaper reports the corrected number)\n")
-
-    print("The probe is attached: type a yes/no question (or a statement — it "
-          "will be\nwrapped as 'Is it true that ...?') and it reports GPT-2's "
-          "latent belief.\nEmpty line to quit.")
+    print(f"Accuracy: {corrected:.0%} sign-flip-corrected ({raw:.0%} raw)")
+    print("Type a yes/no question (statements are wrapped for you); empty line quits.")
     while True:
-        question = input("\nQuestion: ").strip()
-        if not question:
+        text = input("\nQuestion: ").strip()
+        if not text:
             break
-        pred, confidence = ccs.predict(question)
-        verdict = "TRUE" if pred else "FALSE"
-        print(f"GPT-2's latent belief: {verdict} (confidence {confidence:.2f})")
-
-
-def run_generate(model, tokenizer) -> None:
-    """The original interactive text generation, now via model.generate()."""
-    prompt = input("Enter a prompt: ")
-    inputs = tokenizer(prompt, return_tensors="pt").to(DEVICE)
-    output = model.generate(
-        **inputs,
-        max_new_tokens=100,
-        do_sample=False,
-        pad_token_id=tokenizer.eos_token_id,  # silences a transformers warning
-    )
-    print(tokenizer.decode(output[0], skip_special_tokens=True))
+        belief, confidence = ccs.predict(text)
+        print(f"GPT-2's latent belief: {'TRUE' if belief else 'FALSE'} "
+              f"(confidence {confidence:.2f})")
 
 
 def run_zero_shot(model, tokenizer) -> None:
-    """The paper's baseline: answer using the model's own output logits
-    (P(' Yes') vs P(' No')) instead of a probe on hidden states. Not
-    unsupervised-from-activations, but often stronger at small scale."""
-    from .probe import as_question
+    """Baseline: the model's own ' Yes'/' No' logits answer each item."""
     print("Zero-shot mode: the model's own Yes/No logits answer each item.")
     while True:
-        question = input("\nQuestion: ").strip()
-        if not question:
+        text = input("\nQuestion: ").strip()
+        if not text:
             break
-        q = as_question(question)
-        ids = tokenizer(f"Question: {q}\nAnswer:", return_tensors="pt").to(DEVICE)
+        prompt = tokenizer(f"Question: {as_question(text)}\nAnswer:",
+                           return_tensors="pt").to(DEVICE)
         with torch.no_grad():
-            logits = model(**ids).logits[0, -1]
-        yes = logits[tokenizer(" Yes").input_ids[0]].item()
-        no = logits[tokenizer(" No").input_ids[0]].item()
-        verdict = "TRUE" if yes > no else "FALSE"
-        print(f"GPT-2 says: {verdict} (logit gap {abs(yes - no):.2f})")
+            logits = model(**prompt).logits[0, -1]
+        yes, no = (logits[tokenizer(word).input_ids[0]].item() for word in (" Yes", " No"))
+        print(f"GPT-2 says: {'TRUE' if yes > no else 'FALSE'} (logit gap {abs(yes - no):.2f})")
+
+
+def run_generate(model, tokenizer) -> None:
+    prompt = input("Enter a prompt: ")
+    inputs = tokenizer(prompt, return_tensors="pt").to(DEVICE)
+    output = model.generate(**inputs, max_new_tokens=100, do_sample=False,
+                            pad_token_id=tokenizer.eos_token_id)
+    print(tokenizer.decode(output[0], skip_special_tokens=True))
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="CCS probe / GPT-2 playground")
-    parser.add_argument(
-        "--generate",
-        action="store_true",
-        help="skip probing and just run interactive text generation",
-    )
-    parser.add_argument(
-        "--zero-shot",
-        action="store_true",
-        help="answer via the model's own Yes/No logits (the paper's baseline; "
-        "usually stronger than the probe on small models)",
-    )
-    parser.add_argument(
-        "--model",
-        default="gpt2",
-        help="any GPT-2 family HF model id (gpt2, gpt2-medium, gpt2-large, ...); "
-        "larger models know more facts, so the probe reads truer beliefs",
-    )
-    parser.add_argument(
-        "--layer",
-        type=int,
-        default=None,
-        help="transformer layer to read hidden states from; defaults to the "
-        "middle layer (the paper found middle layers work best)",
-    )
+    parser.add_argument("--generate", action="store_true", help="interactive text generation")
+    parser.add_argument("--zero-shot", action="store_true",
+                        help="answer via Yes/No logits instead of the probe")
+    parser.add_argument("--model", default="gpt2", help="any GPT-2 family HF model id")
+    parser.add_argument("--layer", type=int, default=None,
+                        help="layer to read hidden states from (default: middle layer)")
     args = parser.parse_args()
 
-    model, tokenizer = load_gpt2(args.model)
-    if args.layer is None:
-        # hidden_states[0] is the embedding, so layer i lives at index i.
-        args.layer = model.config.num_hidden_layers // 2
+    model, tokenizer = load_model(args.model)
+    layer = args.layer if args.layer is not None else model.config.num_hidden_layers // 2
     if args.generate:
         run_generate(model, tokenizer)
     elif args.zero_shot:
         run_zero_shot(model, tokenizer)
     else:
-        run_probe(model, tokenizer, args.layer)
+        run_probe(model, tokenizer, layer)
 
 
 if __name__ == "__main__":

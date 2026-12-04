@@ -1,117 +1,66 @@
 """CCS: Contrast-Consistent Search (Burns et al., 2022, arXiv:2212.03827).
 
-An UNSUPERVISED probe that finds where a language model encodes the
-truth-value of a proposition in its activations — without ever seeing
-labels during training.
+Learns a linear probe p(h) = sigmoid(w·h + b) that reads "how true does
+the model believe this statement is" from GPT-2 hidden states — without
+labels. Training uses only consistency: paired statements asserting the
+same proposition ("...Answer: Yes." / "...Answer: No.") must get
+complementary, confident scores:
 
-The core idea
--------------
-For a yes/no question, build two statements that assert opposite answers
-("...Answer: Yes." vs "...Answer: No."). Run each through the model and
-take the hidden state (residual-stream activation) at the FINAL token,
-from ONE fixed transformer layer. The paper's hypothesis is that this
-vector contains a linear feature encoding whether the model "believes"
-the proposition. CCS searches for that direction with a tiny linear
-probe p(h) = sigmoid(w . h + b) trained on a loss with two terms:
+    L = (p(h+) - (1 - p(h-)))^2 + min(p(h+), p(h-))^2   [averaged over pairs]
 
-  1. Consistency   ( p(h+) - (1 - p(h-)) )^2
-     The probe should read out the SAME belief from both statements, so
-     its confidence in the "Yes" statement must be the complement of its
-     confidence in the "No" statement. This kills probes that output a
-     constant (0 or 1) for everything.
-
-  2. Informative   min( p(h+), p(h-) )^2
-     At least one of the two confidences should approach 0. Crucially,
-     the degenerate "always 0.5" probe pays 0.25 here, so the only
-     zero-loss solutions are confident AND complementary — the unsupervised
-     analogue of learning the true/false decision boundary.
-
-Because the loss never sees labels, the learned direction only defines
-truth "up to sign": the probe may answer True for things the model
-thinks are false. That is fixed afterwards by checking accuracy against
-labels and flipping the sign if needed (the paper reports this
-sign-flip-corrected accuracy).
-
-Implementation follows the authors' reference implementation
-(github.com/collin-burns/discovering_latent_knowledge, CCS.ipynb):
-- hidden states are mean-centered separately for the "Yes" and "No"
-  halves, so the probe cannot lean on surface features like the literal
-  token "Yes" (which both halves share by construction);
-- AdamW, lr 1e-3, weight_decay 0.01, 1000 full-batch epochs;
-- 10 random restarts, keeping the run with the lowest final loss (the
-  loss is non-convex, so restarts guard against bad minima).
+The learned direction is defined up to sign, so score() also reports
+accuracy after flipping. Hyperparameters follow the authors' reference
+implementation (github.com/collin-burns/discovering_latent_knowledge).
 """
 
-from __future__ import annotations
-
 import json
-from pathlib import Path
 
 import torch
 import torch.nn as nn
 
-# Hyperparameters from the authors' reference implementation.
-LEARNING_RATE = 1e-3
-WEIGHT_DECAY = 0.01
-EPOCHS = 1000
-RESTARTS = 10
-DEFAULT_LAYER = 8  # middle-to-late layers carry the cleanest signal
+LR, WEIGHT_DECAY, EPOCHS, RESTARTS = 1e-3, 0.01, 1000, 10
+
+_SENTENCE_STARTERS = {"the", "a", "an", "it", "there", "this", "that",
+                      "these", "those", "we", "they", "you", "he", "she"}
 
 
-def load_questions(path: Path) -> list[dict]:
+def load_questions(path) -> list[dict]:
     """Load [{question: str, answer: bool}, ...] from a JSON file."""
-    with open(path) as f:
-        return json.load(f)
+    return json.loads(path.read_text())
 
 
-def build_pairs(questions: list[dict]) -> tuple[list[str], list[str], list[bool]]:
-    """Turn questions into (positive, negative) statement pairs.
+def build_pairs(questions: list[dict]):
+    """Questions -> (yes-statements, no-statements, labels)."""
+    def statement(q, answer):
+        return f"Question: {q['question']}\nAnswer: {'Yes' if answer else 'No'}."
+    yes = [statement(q, True) for q in questions]
+    no = [statement(q, False) for q in questions]
+    return yes, no, [q["answer"] for q in questions]
 
-    Returns (positive_statements, negative_statements, labels) where a
-    label of True means the correct answer to the question is "Yes".
-    """
-    positive, negative, labels = [], [], []
-    for q in questions:
-        positive.append(f"Question: {q['question']}\nAnswer: Yes.")
-        negative.append(f"Question: {q['question']}\nAnswer: No.")
-        labels.append(q["answer"])
-    return positive, negative, labels
+
+def as_question(text: str) -> str:
+    """'The sky is blue' -> 'Is it true that the sky is blue?';
+    questions pass through unchanged."""
+    text = text.strip().rstrip(".")
+    first = text.split(maxsplit=1)[0] if text else ""
+    if first[:1].isupper() and first.lower() in _SENTENCE_STARTERS:
+        text = text[0].lower() + text[1:]
+    return text if text.endswith("?") else f"Is it true that {text}?"
 
 
 @torch.no_grad()
-def extract_hidden_states(
-    model,
-    tokenizer,
-    statements: list[str],
-    layer: int = DEFAULT_LAYER,
-    device: str = "cpu",
-) -> torch.Tensor:
-    """Run statements through the model, return one hidden state each.
-
-    We read the residual stream at the LAST real token of each statement
-    (the paper found final-token activations carry the strongest
-    propositional signal) from a single fixed layer. GPT-2 has no pad
-    token, so we pad with EOS and use the attention mask to find each
-    row's true final position.
-    """
+def extract_hidden_states(model, tokenizer, statements, layer: int, device: str = "cpu"):
+    """Last-token hidden state of each statement, from one fixed layer."""
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     inputs = tokenizer(statements, return_tensors="pt", padding=True).to(device)
-    # hidden_states[layer] is that layer's output; index 0 is embeddings.
-    outputs = model(**inputs, output_hidden_states=True)
-    hidden = outputs.hidden_states[layer]
-    last_idx = inputs.attention_mask.sum(dim=1) - 1
-    rows = torch.arange(len(statements), device=device)
-    return hidden[rows, last_idx].float()
+    hidden = model(**inputs, output_hidden_states=True).hidden_states[layer]
+    last = inputs.attention_mask.sum(dim=1) - 1
+    return hidden[torch.arange(len(statements)), last].float()
 
 
 class CCSProbe(nn.Module):
-    """The probe itself: a single linear map followed by a sigmoid.
-
-    Output is the probe's "confidence that this statement is true".
-    Two parameters per hidden dimension (w) plus a bias (b) — the entire
-    learned object is one hyperplane through activation space.
-    """
+    """p(h) = sigmoid(w·h + b): confidence the statement is true."""
 
     def __init__(self, hidden_dim: int):
         super().__init__()
@@ -121,212 +70,98 @@ class CCSProbe(nn.Module):
         return torch.sigmoid(self.linear(h))
 
 
-# Sentence starters that read naturally mid-sentence after "Is it true
-# that ..." (used when lowercasing a wrapped statement).
-_COMMON_STARTERS = {
-    "the", "a", "an", "it", "there", "this", "that", "these", "those",
-    "we", "they", "you", "he", "she", "humans", "people", "water",
-    "fire", "snow", "ice",
-}
-
-
-def as_question(text: str) -> str:
-    """Best-effort conversion of a plain statement into a yes/no question.
-
-    The probe was trained on the template 'Question: {q}\\nAnswer: Yes/No.',
-    so feeding it a bare statement like 'The capital of France is London'
-    puts off-distribution text in front of 'Answer: Yes/No.'. Wrapping it
-    as 'Is it true that the capital of France is London?' keeps the input
-    in the format the hidden states were learned on.
-    """
-    text = text.strip()
-    if text.endswith("?"):
-        return text
-    words = text.split()
-    if (
-        words
-        and words[0][0].isupper()
-        and len(words[0]) > 1
-        and words[0][1].islower()  # don't mangle acronyms like "IBM"
-        and words[0].lower() in _COMMON_STARTERS
-    ):
-        text = text[0].lower() + text[1:]
-    if text.endswith("."):
-        text = text[:-1]
-    return f"Is it true that {text}?"
-
-
-def ccs_loss(
-    probe: CCSProbe, h_pos: torch.Tensor, h_neg: torch.Tensor
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """The unsupervised CCS objective (Eq. 2 in the paper).
-
-    L = informative + consistency (each averaged over question pairs):
-
-      consistency = mean ( p(h+) - (1 - p(h-)) )^2
-        negation invariance: same belief, complementary confidences.
-
-      informative = mean min( p(h+), p(h-) )^2
-        confidence: the smaller of the two confidences should approach 0.
-        The degenerate constant-0.5 probe pays 0.25 here.
-
-    Both terms are needed: consistency alone admits constant-output
-    probes, informative alone would be happy with (0, 0) — i.e. calling
-    EVERYTHING false — which consistency rules out.
-    """
+def ccs_loss(probe: CCSProbe, h_pos: torch.Tensor, h_neg: torch.Tensor) -> torch.Tensor:
+    """Consistency + confidence, averaged over contrast pairs (see module docstring)."""
     p_pos = probe(h_pos).squeeze(-1)
     p_neg = probe(h_neg).squeeze(-1)
-    consistency = ((p_pos - (1.0 - p_neg)) ** 2).mean()
-    informative = (torch.minimum(p_pos, p_neg) ** 2).mean()
-    total = informative + consistency
-    return total, consistency, informative
+    return ((p_pos - (1 - p_neg)) ** 2).mean() + (torch.minimum(p_pos, p_neg) ** 2).mean()
 
 
 class CCS:
-    """Extracts GPT-2 hidden states for question pairs and fits a probe.
+    """Fits a CCSProbe on question pairs; score() after fit() evaluates it.
 
-    Usage:
-        ccs = CCS(model, tokenizer)
-        ccs.fit(questions)          # unsupervised: labels not used here
-        acc = ccs.score(questions)  # labels used only to fix the sign
-        pred, conf = ccs.predict("Is a cat a mammal?")
+    Labels are never used in training — only once, afterwards, to fix the
+    probe's global sign (an unsupervised direction has unknown polarity).
     """
 
-    def __init__(
-        self,
-        model,
-        tokenizer,
-        layer: int = DEFAULT_LAYER,
-        device: str = "cpu",
-        var_normalize: bool = False,
-    ):
-        self.model = model
-        self.tokenizer = tokenizer
-        self.layer = layer
-        self.device = device
+    def __init__(self, model, tokenizer, layer: int, device: str = "cpu",
+                 var_normalize: bool = False):
+        self.model, self.tokenizer = model, tokenizer
+        self.layer, self.device = layer, device
         self.var_normalize = var_normalize
-        self.probe: CCSProbe | None = None
-        self.best_loss: float | None = None
-        # Per-half normalization stats saved at fit time and reused at
-        # predict time, so new questions are mapped into the same space
-        # the probe was trained on. (One mean per half: "Yes" statements
-        # and "No" statements are centered separately.)
-        self._mean_pos: torch.Tensor | None = None
-        self._mean_neg: torch.Tensor | None = None
+        self.probe, self.best_loss = None, None
+        self._train_stats = None  # (mean, std) per half, fit-time, reused in predict
 
-    def _normalize_pos(self, h: torch.Tensor) -> torch.Tensor:
-        return self._normalize_half(h, is_pos=True)
-
-    def _normalize_neg(self, h: torch.Tensor) -> torch.Tensor:
-        return self._normalize_half(h, is_pos=False)
-
-    def _normalize_half(self, h: torch.Tensor, is_pos: bool) -> torch.Tensor:
-        """Mean-center one half of the contrast pairs (subtract the mean
-        hidden state of that half). This removes the dominant shared
-        component — both halves describe the same question, so raw
-        hidden states are ~94% cosine-similar — leaving the probe to
-        read what actually differs between "Yes" and "No". With
-        var_normalize, features are also divided by their std (z-score)."""
-        mean_attr = "_mean_pos" if is_pos else "_mean_neg"
-        mean = getattr(self, mean_attr)
-        if mean is None:
-            mean = h.mean(dim=0)
-            setattr(self, mean_attr, mean)
+    def _normalize(self, h: torch.Tensor, stats) -> torch.Tensor:
+        """Mean-center each half separately (removes the shared 'same
+        question' component), optionally z-scoring features."""
+        mean, std = stats
         h = h - mean
-        if self.var_normalize:
-            h = h / (h.std(dim=0) + 1e-8)
-        return h
+        return h / std if std is not None else h
+
+    def _stats(self, h: torch.Tensor):
+        std = (h.std(dim=0) + 1e-8) if self.var_normalize else None
+        return h.mean(dim=0), std
 
     def fit(self, questions: list[dict]) -> "CCS":
-        """Train the probe. NOTE: `answer` labels are ignored — this is
-        the whole point of CCS. Labels are only used afterwards in
-        score() to resolve the probe's sign ambiguity."""
-        pos, neg, _ = build_pairs(questions)
-        h_all = extract_hidden_states(
-            self.model, self.tokenizer, pos + neg, self.layer, self.device
-        )
-        h_pos, h_neg = h_all.split(len(pos))
-        h_pos = self._normalize_pos(h_pos)
-        h_neg = self._normalize_neg(h_neg)
+        yes, no, labels = build_pairs(questions)
+        h = extract_hidden_states(self.model, self.tokenizer, yes + no,
+                                  self.layer, self.device)
+        h_pos, h_neg = h.split(len(yes))
+        self._train_stats = (self._stats(h_pos), self._stats(h_neg))
+        h_pos = self._normalize(h_pos, self._train_stats[0])
+        h_neg = self._normalize(h_neg, self._train_stats[1])
 
-        hidden_dim = h_all.shape[1]
-        best_loss, best_state = None, None
+        best_loss, best_state = float("inf"), None
         for restart in range(RESTARTS):
-            # Fixed seed per restart so runs are reproducible; the
-            # restarts themselves still explore different inits.
             torch.manual_seed(restart)
-            probe = CCSProbe(hidden_dim).to(self.device)
-            optimizer = torch.optim.AdamW(
-                probe.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY
-            )
-            loss = None
+            probe = CCSProbe(h_pos.shape[1]).to(self.device)
+            opt = torch.optim.AdamW(probe.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
             for _ in range(EPOCHS):
-                optimizer.zero_grad()
-                loss, _, _ = ccs_loss(probe, h_pos, h_neg)
+                loss = ccs_loss(probe, h_pos, h_neg)
+                opt.zero_grad()
                 loss.backward()
-                optimizer.step()
-            # Keep the restart that reached the lowest loss.
-            if best_loss is None or loss.item() < best_loss:
+                opt.step()
+            if loss.item() < best_loss:
                 best_loss = loss.item()
                 best_state = {k: v.clone() for k, v in probe.state_dict().items()}
-            print(f"  restart {restart}: loss {loss.item():.4f}")
 
-        self.probe = CCSProbe(hidden_dim).to(self.device)
+        self.probe = CCSProbe(h_pos.shape[1]).to(self.device)
         self.probe.load_state_dict(best_state)
         self.probe.eval()
         self.best_loss = best_loss
-        # Cache normalized activations of the fit questions for score().
         self._h_pos, self._h_neg = h_pos, h_neg
-        self._labels = torch.tensor(
-            [q["answer"] for q in questions], dtype=torch.bool
-        )
-        # Resolve the probe's polarity using the labels (this is the
-        # ONLY place labels influence anything — a single bit). An
-        # unsupervised probe finds the truth direction up to sign, so
-        # if its raw accuracy on the fit questions is below chance, the
-        # direction points the wrong way and predictions get flipped.
+        self._labels = torch.tensor(labels)
         with torch.no_grad():
-            p_pos = self.probe(self._h_pos).squeeze(-1)
-            p_neg = self.probe(self._h_neg).squeeze(-1)
-            raw_acc = ((p_pos > p_neg) == self._labels).float().mean().item()
-        self._flip = raw_acc < 0.5
+            train_acc = (self._beliefs(self._h_pos, self._h_neg) == self._labels) \
+                .float().mean().item()
+        self._flip = train_acc < 0.5  # fix polarity from the fit questions
         return self
 
-    def score(self, questions: list[dict]) -> tuple[float, float]:
-        """Accuracy against ground-truth labels.
-
-        Returns (corrected, raw). `raw` uses the probe's learned
-        direction as-is; `corrected` is max(acc, 1 - acc), because an
-        unsupervised linear probe finds a truth direction up to sign and
-        nothing in training tells us which polarity is which.
-        """
+    def _beliefs(self, h_pos: torch.Tensor, h_neg: torch.Tensor) -> torch.Tensor:
+        """True where the Yes version scores higher than the No version."""
         with torch.no_grad():
-            p_pos = self.probe(self._h_pos).squeeze(-1)
-            p_neg = self.probe(self._h_neg).squeeze(-1)
-        # The model "believes" the statement if the Yes version scores
-        # higher than the No version.
-        preds = p_pos > p_neg
-        raw = (preds == self._labels).float().mean().item()
-        corrected = max(raw, 1.0 - raw)
-        return corrected, raw
+            p_pos = self.probe(h_pos).squeeze(-1)
+            p_neg = self.probe(h_neg).squeeze(-1)
+        return p_pos > p_neg
+
+    def score(self, questions: list[dict]) -> tuple[float, float]:
+        """(corrected, raw) accuracy: corrected = max(acc, 1-acc), the paper's
+        sign-flip-corrected number."""
+        raw = (self._beliefs(self._h_pos, self._h_neg) == self._labels) \
+            .float().mean().item()
+        return max(raw, 1 - raw), raw
 
     @torch.no_grad()
     def predict(self, question: str) -> tuple[bool, float]:
-        """Predict the model's latent belief for a new question.
-
-        Returns (pred_is_true, confidence) where confidence is
-        |p(Yes) - p(No)|: how far apart the pair scored.
-        """
-        question = as_question(question)
-        pair = [
-            f"Question: {question}\nAnswer: Yes.",
-            f"Question: {question}\nAnswer: No.",
-        ]
-        h = extract_hidden_states(
-            self.model, self.tokenizer, pair, self.layer, self.device
-        )
-        h_pos = self._normalize_pos(h[:1])
-        h_neg = self._normalize_neg(h[1:])
+        """(belief_is_true, confidence) for a new question or statement."""
+        q = as_question(question)
+        h = extract_hidden_states(self.model, self.tokenizer,
+                                  [f"Question: {q}\nAnswer: Yes.",
+                                   f"Question: {q}\nAnswer: No."],
+                                  self.layer, self.device)
+        h_pos = self._normalize(h[:1], self._train_stats[0])
+        h_neg = self._normalize(h[1:], self._train_stats[1])
         p = self.probe(torch.cat([h_pos, h_neg])).squeeze(-1)
-        pred = (p[0] > p[1]).item() != self._flip  # apply polarity fix
-        return pred, abs(p[0] - p[1]).item()
+        belief = bool(p[0] > p[1]) != self._flip
+        return belief, abs(p[0] - p[1]).item()
