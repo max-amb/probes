@@ -70,9 +70,8 @@ def run_zero_shot(model: GPT2LMHeadModel, tokenizer: PreTrainedTokenizerBase) ->
 def run_generate(model: GPT2LMHeadModel, tokenizer: PreTrainedTokenizerBase) -> None:
     prompt = input("Enter a prompt: ")
     inputs = tokenizer(prompt, return_tensors="pt").to(DEVICE)
-    output = model.generate(**inputs, max_new_tokens=100, do_sample=False,
-                            pad_token_id=tokenizer.eos_token_id)
-    print(tokenizer.decode(output[0], skip_special_tokens=True))
+    output = model.generate(**inputs, max_new_tokens=1000, pad_token_id=tokenizer.eos_token_id, do_sample=True)
+    print(tokenizer.decode(output[0]))
 
 
 def main() -> None:
