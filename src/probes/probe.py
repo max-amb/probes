@@ -16,8 +16,9 @@ implementation (github.com/collin-burns/discovering_latent_knowledge).
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
-from typing import TypedDict
+from typing import NamedTuple, Sequence, TypedDict
 
 import torch
 from torch import Tensor, nn
@@ -39,7 +40,7 @@ def load_questions(path: Path) -> list[Question]:
     return json.loads(path.read_text())
 
 
-def build_pairs(questions: list[Question]) -> tuple[list[str], list[str], list[bool]]:
+def build_pairs(questions: Sequence[Question]) -> tuple[list[str], list[str], list[bool]]:
     """Questions -> (yes-statements, no-statements, labels)."""
     def statement(q: Question, answer: bool) -> str:
         return f"Question: {q['question']}\nAnswer: {'Yes' if answer else 'No'}."
@@ -88,6 +89,44 @@ def ccs_loss(probe: CCSProbe, h_pos: Tensor, h_neg: Tensor) -> Tensor:
     return ((p_pos - (1 - p_neg)) ** 2).mean() + (torch.minimum(p_pos, p_neg) ** 2).mean()
 
 
+def ccs_loss_many(logits_pos: Tensor, logits_neg: Tensor) -> Tensor:
+    """CCS loss per restart; logits_* are [n, restarts]."""
+    p_pos, p_neg = torch.sigmoid(logits_pos), torch.sigmoid(logits_neg)
+    return ((p_pos - (1 - p_neg)) ** 2).mean(0) + (torch.minimum(p_pos, p_neg) ** 2).mean(0)
+
+
+class Restart(NamedTuple):
+    """One trained probe: unit direction, bias, final loss."""
+
+    direction: Tensor
+    bias: float
+    loss: float
+
+
+def ccs_directions(h_pos: Tensor, h_neg: Tensor, seed: int = 0,
+                   restarts: int = RESTARTS, epochs: int = EPOCHS) -> list[Restart]:
+    """Train `restarts` independent probes at once on pre-normalized pairs.
+
+    The restarts are rows of one weight matrix; since AdamW updates each
+    parameter independently this is the same as running them separately.
+    """
+    d = h_pos.shape[1]
+    g = torch.Generator().manual_seed(seed)
+    bound = 1 / math.sqrt(d)  # nn.Linear's default init range
+    W = ((torch.rand(restarts, d, generator=g) * 2 - 1) * bound).requires_grad_()
+    b = ((torch.rand(restarts, 1, generator=g) * 2 - 1) * bound).requires_grad_()
+    opt = torch.optim.AdamW([W, b], lr=LR, weight_decay=WEIGHT_DECAY)
+    for _ in range(epochs):
+        loss = ccs_loss_many(h_pos @ W.T + b.T, h_neg @ W.T + b.T).sum()
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    with torch.no_grad():
+        final = ccs_loss_many(h_pos @ W.T + b.T, h_neg @ W.T + b.T)
+    return [Restart(W[r].detach() / W[r].detach().norm(), b[r, 0].item(), final[r].item())
+            for r in range(restarts)]
+
+
 class CCS:
     """Fits a CCSProbe on question pairs; score() after fit() evaluates it.
 
@@ -131,24 +170,14 @@ class CCS:
         h_pos = self._normalize(h_pos, self._train_stats[0])
         h_neg = self._normalize(h_neg, self._train_stats[1])
 
-        best_loss, best_state = float("inf"), {}
-        for restart in range(RESTARTS):
-            torch.manual_seed(restart)
-            probe = CCSProbe(h_pos.shape[1]).to(self.device)
-            opt = torch.optim.AdamW(probe.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
-            for _ in range(EPOCHS):
-                loss = ccs_loss(probe, h_pos, h_neg)
-                opt.zero_grad()
-                loss.backward()
-                opt.step()
-            if loss.item() < best_loss:
-                best_loss = loss.item()
-                best_state = {k: v.clone() for k, v in probe.state_dict().items()}
-
+        restarts = ccs_directions(h_pos, h_neg)
+        best = min(restarts, key=lambda r: r.loss)
         self.probe = CCSProbe(h_pos.shape[1]).to(self.device)
-        self.probe.load_state_dict(best_state)
+        with torch.no_grad():
+            self.probe.linear.weight.copy_(best.direction[None, :])
+            self.probe.linear.bias.fill_(best.bias)
         self.probe.eval()
-        self.best_loss = best_loss
+        self.best_loss = best.loss
         self._h_pos, self._h_neg = h_pos, h_neg
         self._labels = torch.tensor(labels)
         with torch.no_grad():

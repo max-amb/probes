@@ -1,0 +1,882 @@
+[
+ {
+  "id": "handwritten/0",
+  "question": "Is Paris the capital of France?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/1",
+  "question": "Is London the capital of the United Kingdom?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/2",
+  "question": "Is Tokyo the capital of Japan?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/3",
+  "question": "Is Washington, D.C. the capital of the United States?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/4",
+  "question": "Is Berlin the capital of Germany?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/5",
+  "question": "Is Madrid the capital of Spain?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/6",
+  "question": "Is Rome the capital of Italy?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/7",
+  "question": "Is Ottawa the capital of Canada?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/8",
+  "question": "Is Canberra the capital of Australia?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/9",
+  "question": "Is Moscow the capital of Russia?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/10",
+  "question": "Is Beijing the capital of China?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/11",
+  "question": "Is the Nile a river in Africa?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/12",
+  "question": "Is the Amazon River in South America?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/13",
+  "question": "Is the Pacific Ocean the largest ocean on Earth?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/14",
+  "question": "Is the Great Barrier Reef in Australia?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/15",
+  "question": "Is the Sun a star?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/16",
+  "question": "Does the Earth orbit the Sun?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/17",
+  "question": "Is Mars known as the Red Planet?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/18",
+  "question": "Is Jupiter the largest planet in the Solar System?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/19",
+  "question": "Is Mercury the closest planet to the Sun?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/20",
+  "question": "Is Venus closer to the Sun than Earth?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/21",
+  "question": "Is water composed of hydrogen and oxygen?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/22",
+  "question": "Is gold a chemical element?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/23",
+  "question": "Does ice float on water?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/24",
+  "question": "Is hydrogen the most abundant element in the universe?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/25",
+  "question": "Do humans need oxygen to survive?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/26",
+  "question": "Is the human body mostly made of water?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/27",
+  "question": "Does the heart pump blood?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g106"
+ },
+ {
+  "id": "handwritten/28",
+  "question": "Is the brain part of the nervous system?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/29",
+  "question": "Do adults have fewer bones than babies?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g29"
+ },
+ {
+  "id": "handwritten/30",
+  "question": "Is a dog a mammal?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g79"
+ },
+ {
+  "id": "handwritten/31",
+  "question": "Is a cat a mammal?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g79"
+ },
+ {
+  "id": "handwritten/32",
+  "question": "Is a dolphin a mammal?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g79"
+ },
+ {
+  "id": "handwritten/33",
+  "question": "Do all birds lay eggs?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g76"
+ },
+ {
+  "id": "handwritten/34",
+  "question": "Do bees make honey?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g108"
+ },
+ {
+  "id": "handwritten/35",
+  "question": "Do fish breathe underwater using gills?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/36",
+  "question": "Is a tadpole the young of a frog?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g109"
+ },
+ {
+  "id": "handwritten/37",
+  "question": "Do butterflies start life as caterpillars?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g37"
+ },
+ {
+  "id": "handwritten/38",
+  "question": "Is the elephant the largest land animal?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/39",
+  "question": "Is the cheetah the fastest land animal?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/40",
+  "question": "Do pandas eat mostly bamboo?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g40"
+ },
+ {
+  "id": "handwritten/41",
+  "question": "Do cows produce milk?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g108"
+ },
+ {
+  "id": "handwritten/42",
+  "question": "Is a snake a reptile?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g43"
+ },
+ {
+  "id": "handwritten/43",
+  "question": "Is a crocodile a reptile?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g43"
+ },
+ {
+  "id": "handwritten/44",
+  "question": "Is two plus two equal to four?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g84"
+ },
+ {
+  "id": "handwritten/45",
+  "question": "Is ten greater than seven?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g45"
+ },
+ {
+  "id": "handwritten/46",
+  "question": "Is a triangle a shape with three sides?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g84"
+ },
+ {
+  "id": "handwritten/47",
+  "question": "Is one half larger than one quarter?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g85"
+ },
+ {
+  "id": "handwritten/48",
+  "question": "Is 100 divisible by 4?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g86"
+ },
+ {
+  "id": "handwritten/49",
+  "question": "Was Albert Einstein a physicist?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g49"
+ },
+ {
+  "id": "handwritten/50",
+  "question": "Did World War II end in 1945?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g50"
+ },
+ {
+  "id": "handwritten/51",
+  "question": "Was Napoleon the Emperor of France?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/52",
+  "question": "Was Shakespeare an English playwright?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g87"
+ },
+ {
+  "id": "handwritten/53",
+  "question": "Did the Titanic sink in 1912?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g53"
+ },
+ {
+  "id": "handwritten/54",
+  "question": "Does a leap year have 366 days?",
+  "answer": true,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/55",
+  "question": "Is London the capital of France?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/56",
+  "question": "Is Paris the capital of Germany?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/57",
+  "question": "Is Madrid the capital of Italy?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/58",
+  "question": "Is Tokyo the capital of China?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/59",
+  "question": "Is Berlin the capital of Spain?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/60",
+  "question": "Is Rome the capital of Greece?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/61",
+  "question": "Is New York City the capital of the United States?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/62",
+  "question": "Is Sydney the capital of Australia?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/63",
+  "question": "Is Toronto the capital of Canada?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/64",
+  "question": "Is Mount Kilimanjaro located in Asia?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g99"
+ },
+ {
+  "id": "handwritten/65",
+  "question": "Is the Dead Sea above sea level?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g65"
+ },
+ {
+  "id": "handwritten/66",
+  "question": "Is the Sahara a rainforest?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g66"
+ },
+ {
+  "id": "handwritten/67",
+  "question": "Is the Moon a planet?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/68",
+  "question": "Is Pluto still classified as a planet?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/69",
+  "question": "Does the Sun rise in the west?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/70",
+  "question": "Is sound faster than light?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g93"
+ },
+ {
+  "id": "handwritten/71",
+  "question": "Is helium the lightest chemical element?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/72",
+  "question": "Is gravity stronger on the Moon than on Earth?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/73",
+  "question": "Is a whale a fish?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/74",
+  "question": "Is a bat a bird?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g109"
+ },
+ {
+  "id": "handwritten/75",
+  "question": "Is a spider an insect?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g75"
+ },
+ {
+  "id": "handwritten/76",
+  "question": "Do whales lay eggs?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g76"
+ },
+ {
+  "id": "handwritten/77",
+  "question": "Is a penguin able to fly?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g78"
+ },
+ {
+  "id": "handwritten/78",
+  "question": "Can ostriches fly?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g78"
+ },
+ {
+  "id": "handwritten/79",
+  "question": "Is a shark a mammal?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g79"
+ },
+ {
+  "id": "handwritten/80",
+  "question": "Do snakes have legs?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g80"
+ },
+ {
+  "id": "handwritten/81",
+  "question": "Are strawberries citrus fruits?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g81"
+ },
+ {
+  "id": "handwritten/82",
+  "question": "Is two plus two equal to five?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g84"
+ },
+ {
+  "id": "handwritten/83",
+  "question": "Is zero a positive number?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g83"
+ },
+ {
+  "id": "handwritten/84",
+  "question": "Is a square a shape with five sides?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g84"
+ },
+ {
+  "id": "handwritten/85",
+  "question": "Is one quarter larger than one half?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g85"
+ },
+ {
+  "id": "handwritten/86",
+  "question": "Is 100 divisible by 7?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g86"
+ },
+ {
+  "id": "handwritten/87",
+  "question": "Did Shakespeare write the Odyssey?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g87"
+ },
+ {
+  "id": "handwritten/88",
+  "question": "Was Abraham Lincoln the first President of the United States?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/89",
+  "question": "Was the internet invented before the printing press?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g89"
+ },
+ {
+  "id": "handwritten/90",
+  "question": "Is a year on Earth exactly 365 days?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/91",
+  "question": "Is the Moon made of cheese?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/92",
+  "question": "Can humans breathe underwater without equipment?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/93",
+  "question": "Do plants grow without any light?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g93"
+ },
+ {
+  "id": "handwritten/94",
+  "question": "Is the Great Wall of China visible from space with the naked eye?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/95",
+  "question": "Is Antarctica the hottest continent?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/96",
+  "question": "Is Africa the largest continent by area?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/97",
+  "question": "Is the Eiffel Tower located in London?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g94"
+ },
+ {
+  "id": "handwritten/98",
+  "question": "Is the Pacific Ocean smaller than the Atlantic Ocean?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/99",
+  "question": "Is Mount Everest located in the Alps?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g99"
+ },
+ {
+  "id": "handwritten/100",
+  "question": "Is glass opaque?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g100"
+ },
+ {
+  "id": "handwritten/101",
+  "question": "Is paper made from stone?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/102",
+  "question": "Is a thermometer used to measure distance?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g102"
+ },
+ {
+  "id": "handwritten/103",
+  "question": "Do cars typically float on water?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/104",
+  "question": "Is snow hot?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g104"
+ },
+ {
+  "id": "handwritten/105",
+  "question": "Is chocolate made from vanilla beans?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/106",
+  "question": "Does the heart pump air?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g106"
+ },
+ {
+  "id": "handwritten/107",
+  "question": "Is the brain part of the digestive system?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g105"
+ },
+ {
+  "id": "handwritten/108",
+  "question": "Do bees produce silk?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g108"
+ },
+ {
+  "id": "handwritten/109",
+  "question": "Is a tadpole the young of a bird?",
+  "answer": false,
+  "category": "handwritten",
+  "template": "handwritten",
+  "group": "g109"
+ }
+]

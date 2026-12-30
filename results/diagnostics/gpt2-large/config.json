@@ -1,0 +1,1 @@
+{"args": {"data": "templates", "split": "group", "split_seed": "0", "folds": "5", "models": "['gpt2-large']", "layers": "all", "sets": "3", "workers": "4", "cache": "/home/max/proj/probes/.cache", "out": "results/diagnostics/gpt2-large"}}

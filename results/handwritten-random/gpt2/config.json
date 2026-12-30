@@ -1,0 +1,41 @@
+{
+ "args": {
+  "models": "['gpt2', 'gpt2-medium', 'gpt2-large']",
+  "data": "handwritten",
+  "split": "random",
+  "split_seed": "0",
+  "folds": "5",
+  "layers": "all",
+  "positions": "['last']",
+  "sets": "5",
+  "restarts": "10",
+  "n_dirs": "100",
+  "workers": "4",
+  "varnorm": "none",
+  "cache": "/home/max/proj/probes/.cache",
+  "out": "results/handwritten-random"
+ },
+ "git": "1ee8659",
+ "model": "gpt2",
+ "n_items": 110,
+ "n_groups": 32,
+ "k": 5,
+ "layers": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12
+ ],
+ "categories": {
+  "handwritten": 110
+ }
+}

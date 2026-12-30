@@ -1,3 +1,20 @@
 .venv/
 __pycache__/
 .direnv/
+.cache/
+results/*/parts/
+results/main/*/parts/
+results/answer_token/*/parts/
+results/varnorm/*/parts/
+results/handwritten-random/*/parts/
+results/handwritten-group/*/parts/
+results/templates-random/*/parts/
+results/*.pt
+results/*/*.pt
+results/*/*/*.pt
+
+# Report, generated figures, and write-up notes are kept local for the blog.
+METHODOLOGY.md
+results/REPORT.*
+results/TABLES.md
+results/figures/
