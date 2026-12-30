@@ -13,7 +13,6 @@ probes = "probes.main:main"
 probes-data = "probes.data:main"
 probes-eval = "probes.run:main"
 probes-transfer = "probes.transfer:main"
-probes-report = "probes.report:main"
 probes-verbal = "probes.verbal:main"
 probes-diagnose = "probes.diagnose:main"
 

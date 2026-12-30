@@ -18,3 +18,7 @@ METHODOLOGY.md
 results/REPORT.*
 results/TABLES.md
 results/figures/
+# Report generation kept local for the blog.
+src/probes/report.py
+src/probes/plot.py
+scripts/
