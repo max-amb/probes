@@ -2,6 +2,8 @@
 
 Code, data, and results for an evaluation of **Contrast-Consistent Search (CCS)** ([Burns et al., 2022](https://arxiv.org/abs/2212.03827)) on GPT-2 small, medium, and large. The question: does CCS find a linear truth direction that generalizes to unseen entities, or does apparent signal come from small samples, test-set sign flips, entity leakage, or answer-polarity features?
 
+*Solo, independent project by [Max Ambaum](https://max-amb.com), started December 2026 — not a fork. All code, data, experiments, and results in this repository are my own, apart from the reference CCS loss and recipes quoted in [`paper_check.py`](src/probes/paper_check.py), which follow Burns et al. (2022).*
+
 > `src/probes/main.py` (`probes` CLI) is an early interactive demo that fits and scores on the same questions with `max(acc, 1−acc)`. It is **not** the evaluation below.
 
 ## Where data, code, and results live
